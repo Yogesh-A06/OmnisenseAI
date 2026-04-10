@@ -1,0 +1,9 @@
+# Python cache
+__pycache__/
+*.pyc
+
+# Jupyter notebook checkpoints
+.ipynb_checkpoints/
+
+# Your specific folder
+Meeting Extractor (2)/

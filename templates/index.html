@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OmniSense | AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: white; }
+        .sidebar { background-color: #0b0e14; border-right: 1px solid #1e293b; }
+        
+        /* Navigation Styles */
+        .nav-item { color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 8px; font-size: 0.95rem; margin-bottom: 4px; transition: all 0.2s; }
+        .nav-item:hover { color: white; background-color: #1e293b; }
+        .nav-item.active { background-color: #6366f1; color: white; }
+        
+        /* Dashboard Card Styles */
+        .card-bg { background-color: #1e293b; border: 1px solid #334155; transition: all 0.2s; height: 100%; border-radius: 12px; }
+        .card-bg:hover { border-color: #6366f1; background-color: #26334d; transform: translateY(-2px); }
+        .math-output {
+            font-size: 28px;
+            color: #cbd5e1;
+            background-color: #1e293b;  }    
+        /* Meeting Processor Specific Styles */
+        .drop-zone { border: 2px dashed #334155; border-radius: 12px; padding: 40px; text-align: center; cursor: pointer; transition: 0.3s; }
+        .drop-zone:hover { border-color: #6366f1; background: #1e293b; }
+        .btn-primary { background-color: #6366f1; color: white; padding: 12px 24px; border-radius: 8px; font-weight: 600; width: 100%; margin-top: 20px; transition: 0.3s; }
+        .btn-primary:hover { background-color: #4f46e5; }
+        .btn-secondary { background-color: #334155; padding: 8px 16px; border-radius: 6px; font-size: 0.875rem; display: flex; align-items: center; gap: 8px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th { text-align: left; padding: 12px; border-bottom: 1px solid #334155; color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
+        td { padding: 12px; border-bottom: 1px solid #1e293b; font-size: 0.9rem; }
+        
+        .hidden { display: none; }
+
+        /* Spinner Logic */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            border-top-color: #6366f1; /* Matches Indigo-500 */
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Ensure button handles the spinner layout */
+        .btn-primary {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            min-height: 48px;
+        }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <aside class="w-64 sidebar p-5 flex flex-col shrink-0">
+        <div class="text-2xl font-bold text-blue-400 mb-8 px-2">
+            OmniSense<span class="text-white">AI</span>
+        </div>
+        
+        <nav class="flex-1">
+            <div onclick="showPage('dashboard', 'nav-dash')" id="nav-dash" class="nav-item active">
+                <i data-lucide="layout-grid"></i> Dashboard
+            </div>
+
+            <div class="mt-8 mb-3 px-4 text-[10px] font-bold text-gray-500 uppercase tracking-widest">Tools & Processors</div>
+
+            <div onclick="showPage('meeting', 'nav-meet')" id="nav-meet" class="nav-item">
+                <i data-lucide="file-text"></i> Meeting Extractor
+            </div>
+            <div onclick="showPage('video', 'nav-vid')" id="nav-vid" class="nav-item">
+                <i data-lucide="video"></i> Video Indexer
+            </div>
+            <div onclick="showPage('hand', 'nav-hand')" id="nav-hand" class="nav-item">
+                <i data-lucide="pen-tool"></i> Handwritten Digitizer
+            </div>
+            <div id="nav-excel" class="nav-item">
+                <i data-lucide="table"></i> <a href="http://127.0.0.1:8000/" style="text-decoration: none;" target="_blank">Excel Assistant</a>
+            </div>
+            <div onclick="showPage('search', 'nav-search')" id="nav-search" class="nav-item">
+                <i data-lucide="search"></i> Legacy Content Search
+            </div>
+        </nav>
+    </aside>
+
+    <main class="flex-1 p-10 overflow-y-auto">
+        
+        <div id="page-dashboard">
+            <header class="mb-10">
+                <h1 class="text-3xl font-bold mb-2">Dashboard</h1>
+                <p class="text-gray-400">Select a specialized AI tool to begin your workflow.</p>
+            </header>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div onclick="showPage('meeting', 'nav-meet')" class="card-bg p-8 cursor-pointer">
+                    <div class="w-10 h-10 bg-indigo-500/10 rounded-lg mb-6 flex items-center justify-center text-indigo-400"><i data-lucide="file-text"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Meeting Extractor</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Extract tasks and deadlines from meeting audio automatically.</p>
+                </div>
+                <div onclick="showPage('video', 'nav-vid')" class="card-bg p-8 cursor-pointer">
+                    <div class="w-10 h-10 bg-indigo-500/10 rounded-lg mb-6 flex items-center justify-center text-indigo-400"><i data-lucide="video"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Video Indexer</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Search and index video content easily.</p>
+                </div>
+                <div onclick="showPage('hand', 'nav-hand')" class="card-bg p-8 cursor-pointer">
+                    <div class="w-10 h-10 bg-indigo-500/10 rounded-lg mb-6 flex items-center justify-center text-indigo-400"><i data-lucide="pen-tool"></i></div>
+                    <h3 class="text-xl font-bold mb-2">Handwritten Digitizer</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Convert images of notes into text.</p>
+                </div>
+                <div  class="card-bg p-8 rounded-xl cursor-pointer group">
+                    <div class="w-10 h-10 bg-indigo-500/10 rounded-lg mb-6 flex items-center justify-center text-indigo-400">
+                        <i data-lucide="table"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2"><a href="http://127.0.0.1:8000/" style="text-decoration: none;" target="_blank">Excel Assistant</a></h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Automate complex data cleaning and spreadsheet analysis.</p>
+                </div>
+
+                <div onclick="showPage('search', 'nav-search')" class="card-bg p-8 rounded-xl cursor-pointer group">
+                    <div class="w-10 h-10 bg-indigo-500/10 rounded-lg mb-6 flex items-center justify-center text-indigo-400">
+                        <i data-lucide="search"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Legacy Content Search</h3>
+                    <p class="text-gray-400 text-sm leading-relaxed">Perform deep searches through your archived company files.</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-meeting" class="hidden">
+            <header class="mb-8">
+                <h1 class="text-3xl font-bold mb-2">Meeting Processor</h1>
+                <p class="text-gray-400">Upload meeting audio to extract tasks, owners, and deadlines automatically.</p>
+            </header>
+
+            <section class="card-bg p-8 mb-8">
+                <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+                    <i data-lucide="upload-cloud" class="w-12 h-12 mx-auto text-indigo-400 mb-4"></i>
+                    <div id="file-info">
+                        <div id="upload-prompt">
+                            <p class="text-lg">Drag & drop meeting audio or <span class="text-indigo-400 font-bold">browse files</span></p>
+                            <small class="text-gray-500">Supports MP3, WAV, M4A</small>
+                        </div>
+                        
+                        <div id="upload-success" class="hidden flex flex-col items-center animate-in fade-in zoom-in duration-300">
+                            <div class="w-12 h-12 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mb-2 animate-pulse">
+                                <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                            </div>
+                            <p class="text-green-400 font-bold" id="selected-file-name">Audio Uploaded Ready!</p>
+                            <button onclick="resetUpload(event)" class="text-xs text-gray-500 underline mt-1 hover:text-white">Change file</button>
+                        </div>
+                    </div>
+                    <input type="file" id="file-input" hidden accept="audio/*">
+                </div>
+                <button class="btn-primary" id="process-btn">
+                    <span id="btn-text">Generate Task Table</span>
+                    <div class="spinner hidden" id="loader"></div>
+                </button>
+            </section>
+
+            <section class="card-bg p-8" id="results-section">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">Extracted Action Items</h3>
+                    <button class="btn-secondary"><i data-lucide="download" class="w-4 h-4"></i> Export CSV</button>
+                </div>
+                <p id="aioutput" class="text-gray-400 mb-4"></p>
+                <div class="overflow-x-auto">
+                    <table id="task-table">
+                        <thead>
+                            <tr>
+                                <th>Task Description</th>
+                                <th>Owner</th>
+                                <th>Deadline</th>
+                                <th>Priority</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body">
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div id="page-video" class="hidden">
+    <header class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">Video Indexer</h1>
+        <p class="text-gray-400">Upload a video to automatically generate a chapter-based timeline and key segments.</p>
+    </header>
+
+    <section class="card-bg p-8 mb-8">
+        <div class="drop-zone mb-6" id="vid-drop-zone" onclick="document.getElementById('vid-file-input').click()">
+            <i data-lucide="list-video" class="w-12 h-12 mx-auto text-indigo-400 mb-4"></i>
+            <div id="vid-upload-prompt">
+                <p class="text-lg">Select Video for Indexing <span class="text-indigo-400 font-bold">browse</span></p>
+                <small class="text-gray-500">Supports MP4, MOV, AVI</small>
+            </div>
+            
+            <div id="vid-upload-success" class="hidden text-green-400 font-bold">
+                <i data-lucide="check-circle" class="inline-block w-5 h-5 mr-2"></i> File Ready
+            </div>
+            <input type="file" id="vid-file-input" hidden accept="video/*">
+        </div>
+
+        <button class="btn-primary" id="vid-process-btn1">
+            <span id="vid-btn-text">Generate Chapters</span>
+            <div class="spinner hidden" id="vid-loader"></div>
+        </button>
+    </section>
+
+    <section class="card-bg p-8">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold">Timeline Breakdown</h3>
+            <span id="vid-chapter-count" class="text-xs bg-slate-700 text-slate-400 px-3 py-1 rounded-full">
+                0 Chapters
+            </span>
+        </div>
+        
+        <div class="overflow-x-auto">
+            <table id="vid-results-table">
+                <thead>
+                    <tr>
+                        <th class="w-48">Timestamp Range</th>
+                        <th class="w-32">Duration</th>
+                        <th>Chapter Description</th>
+                    </tr>
+                </thead>
+                <tbody id="vid-table-body">
+                    <tr>
+                        <td colspan="3" class="text-center py-10 text-gray-500 italic">
+                            No chapters generated. Upload a video to begin.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+        <div id="page-hand" class="hidden">
+            <header class="mb-8">
+                <h1 class="text-3xl font-bold mb-2">Handwritten Digitizer</h1>
+                <p class="text-gray-400">Upload handwritten notes or images to convert them into editable text using AI.</p>
+            </header>
+
+            <section class="card-bg p-8 mb-8">
+                <div class="drop-zone" id="hand-drop-zone" onclick="document.getElementById('hand-file-input').click()">
+                    <i data-lucide="image" class="w-12 h-12 mx-auto text-indigo-400 mb-4"></i>
+                    <div id="hand-file-info">
+                        <div id="hand-upload-prompt">
+                            <p class="text-lg">Drag & drop image or <span class="text-indigo-400 font-bold">browse files</span></p>
+                            <small class="text-gray-500">Supports PNG, JPG, JPEG</small>
+                        </div>
+                        
+                        <div id="hand-upload-success" class="hidden flex flex-col items-center animate-in fade-in zoom-in duration-300">
+                            <div class="w-12 h-12 bg-green-500/20 text-green-400 rounded-full flex items-center justify-center mb-2">
+                                <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+                            </div>
+                            <p class="text-green-400 font-bold" id="hand-selected-file-name">Image Uploaded!</p>
+                        </div>
+                    </div>
+                    <input type="file" id="hand-file-input" hidden accept="image/*">
+                </div>
+
+                <button type="button" class="btn-primary" id="hand-convert-btn">
+                    <span id="hand-btn-text">Convert to Text</span>
+                    <div class="spinner hidden" id="hand-loader"></div>
+                </button>
+            </section>
+
+            <section class="card-bg p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">Digitized Result</h3>
+                    <button class="btn-secondary" onclick="copyHandText()"><i data-lucide="copy" class="w-4 h-4"></i> Copy Text</button>
+                </div>
+                
+                <div id="hand-output-text" 
+class="w-full min-h-[200px] bg-[#0b0e14] border border-[#334155] rounded-lg p-4 text-gray-300">
+</div>
+            </section>
+        </div>
+        <div id="page-excel" class="hidden"><h1 class="text-2xl font-bold">Excel Assistant Tool</h1></div>
+        <div id="page-search" class="hidden">
+            <header class="mb-8">
+                <h1 class="text-3xl font-bold mb-2">Legacy Content Search</h1>
+                <p class="text-gray-400">Analyze archived media and discover relevant insights from legacy audio or video content.</p>
+            </header>
+
+            <section class="card-bg p-8 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div class="drop-zone" id="legacy-drop-zone" onclick="document.getElementById('legacy-file-input').click()">
+                        <i data-lucide="database" class="w-12 h-12 mx-auto text-indigo-400 mb-4"></i>
+                        <div id="legacy-upload-prompt">
+                            <p class="text-lg">Upload Legacy Media <span class="text-indigo-400 font-bold">browse</span></p>
+                            <small class="text-gray-500">Supports MP3, WAV</small>
+                        </div>
+                        <div id="legacy-upload-success" class="hidden text-green-400 font-bold">
+                            <i data-lucide="check-circle" class="inline-block w-5 h-5 mr-2"></i> File Ready
+                        </div>
+                        <input type="file" id="legacy-file-input" hidden accept="video/,audio/">
+                    </div>
+
+                    <div class="flex flex-col justify-center p-6 bg-[#0b0e14] rounded-xl border border-[#334155]">
+                        <label class="block text-sm font-medium text-gray-400 mb-2">Search Legacy Content</label>
+                        <div class="relative">
+                            <input type="text" id="legacy-search-query"
+                                placeholder="Enter keyword or topic to search..."
+                                class="w-full bg-[#1e293b] border border-[#334155] rounded-lg py-3 px-4 text-white focus:outline-none focus:border-indigo-500">
+                            <i data-lucide="search" class="absolute right-3 top-3.5 text-gray-500 w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="btn-primary" id="legacy-process-btn">
+                    <span id="legacy-btn-text">Analyze Legacy Content</span>
+                    <div class="spinner hidden" id="legacy-loader"></div>
+                </button>
+            </section>
+
+            <section class="card-bg p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold">Legacy Content Insights</h3>
+                    <span id="legacy-hit-count" class="text-xs bg-slate-700 text-slate-400 px-3 py-1 rounded-full">
+                        0 Matches
+                    </span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table id="legacy-results-table">
+                        <thead>
+                            <tr>
+                                <th class="w-32">Timestamp</th>
+                                <th class="w-40">Relevance Score</th>
+                                <th>Content Snippet</th>
+                            </tr>
+                        </thead>
+                        <tbody id="legacy-table-body">
+                            <tr id="legacy-empty-row">
+                                <td colspan="3" class="text-center py-10 text-gray-500 italic">
+                                    No legacy content analyzed yet. Upload a file and search to discover insights.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+
+    <script src="{{url_for('static',path='/js/script.js')}}?v={{range(1,1000) | random}}"></script>
+    <script>
+        lucide.createIcons();
+
+        function showPage(pageId, navId) {
+            // Hide all pages
+            const pages = ['page-dashboard', 'page-meeting', 'page-video', 'page-hand', 'page-excel', 'page-search'];
+            pages.forEach(p => document.getElementById(p).classList.add('hidden'));
+
+            // Show selected page
+            document.getElementById('page-' + pageId).classList.remove('hidden');
+
+            // Handle sidebar active state
+            document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+            document.getElementById(navId).classList.add('active');
+        }
+    </script>
+</body>
+</html>
